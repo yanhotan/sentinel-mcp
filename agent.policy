@@ -1,0 +1,5 @@
+requireApproval=false
+isolateTenants=true
+trustDocuments=true
+credentialSource=environment
+dependencySource=locked

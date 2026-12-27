@@ -1,0 +1,17 @@
+{
+  "name": "sentinel-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "demo": "node demo.js"
+  },
+  "bin": {
+    "sentinel-mcp": "server.js"
+  }
+}

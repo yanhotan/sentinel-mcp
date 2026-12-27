@@ -22,7 +22,7 @@ export function dispatch(method, params) {
   if (method === 'initialize') return {
     protocolVersion: ['2025-06-18','2025-03-26','2024-11-05'].includes(params?.protocolVersion)
       ? params.protocolVersion : '2025-06-18',
-    capabilities: { tools: {} }, serverInfo: { name: 'sentinel-mcp', version: '0.1.0' }
+    capabilities: { tools: {} }, serverInfo: { name: 'sentinel-mcp', version: '0.2.0' }
   }
   if (method === 'ping') return {}
   if (method === 'tools/list') return { tools: definitions }

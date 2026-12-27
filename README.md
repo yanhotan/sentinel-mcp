@@ -1,64 +1,77 @@
 # Sentinel MCP
 
-Review AI agent policies before deployment. Sentinel flags risky settings, links each finding to the exact line, and verifies proposed changes in memory.
+Review committed code with Semgrep and Gitleaks from an MCP client. Sentinel checks each reported location, groups duplicate findings, and adds JavaScript function context for review.
 
 ## Quick Start
 
-From the cloned repository, run the demo with Node.js 22.15 or later.
+Use Node.js 22.15+ and Git. From the checkout, run the offline policy demo.
 
 ```sh
+npm ci --ignore-scripts
 node demo.js
 ```
 
-The demo finds two policy issues. It previews a change to require approval, verifies the change, and leaves the document trust finding open. The original file stays unchanged.
+Install the CLI locally with `npm install -g .`. Run `sentinel-mcp --demo` to preview an approval policy fix. This demo exercises the built-in policy checker only.
 
-Install the CLI from this checkout with npm.
+## Review a repository
+
+Start Docker and prepare the two worker images.
 
 ```sh
-npm install -g .
-sentinel-mcp --demo
+docker pull semgrep/semgrep:1.125.0
+docker pull zricethezav/gitleaks:v8.24.2
 ```
 
-No API key or external service is required. Run `sentinel-mcp` without flags to start the MCP server over stdio.
-
-## Connect an MCP client
+Point the server at a trusted Git root. Replace the example path in your MCP client configuration.
 
 ```json
 {
   "mcpServers": {
     "sentinel": {
-      "command": "sentinel-mcp"
+      "command": "sentinel-mcp",
+      "env": { "SENTINEL_ROOT": "/absolute/path/to/repo" }
     }
   }
 }
 ```
 
-The server defaults to the bundled example. Set `SENTINEL_ROOT` in the server environment to a trusted local directory containing [agent.policy](agent.policy). Use the same five keys and one setting per line.
+> Register this workspace, start a repository scan in diff mode and poll its status. List incomplete checks first. For each finding, explain the evidence and uncertainty before suggesting a change.
 
-## Review workflow
+```mermaid
+flowchart LR
+  A[MCP client] --> B[Git snapshot]
+  B --> C[Semgrep and Gitleaks]
+  C --> D[Validated locations]
+  D --> E[AST context and guidance]
+  E --> F[SQLite and SARIF]
+```
 
 | Tools | Purpose |
 | --- | --- |
-| `register_workspace`, `start_scan` | Identify the configured directory and snapshot its policy |
-| `get_scan_status`, `cancel_scan` | Poll or cancel queued work |
-| `list_findings`, `explain_finding` | Inspect line evidence, CWE references and remediation |
-| `propose_patch`, `verify_patch` | Preview a one-line diff and validate its effect |
-| `export_report` | Return JSON or SARIF 2.1.0 |
+| `register_workspace`, `start_repository_scan` | Pass the returned repo_id and mode `full` or `diff` |
+| `get_scan_status`, `cancel_scan` | Monitor or stop work |
+| `list_findings`, `explain_finding` | Review evidence by scan and finding ID |
+| `search_guidance` | Search six curated entries by keyword or exact CWE |
+| `scan_history`, `export_report` | Retrieve recent repository reports as JSON or SARIF |
+| `start_scan`, `propose_patch`, `verify_patch` | Check and verify edits to the separate [agent policy](agent.policy) |
 
-The parser accepts a closed set of values. It rejects missing keys, duplicates and free-form text. The MCP client receives structured evidence for its own reasoning. The server makes every policy decision deterministically.
+## Coverage
 
-| Setting | Accepted values, preferred first |
-| --- | --- |
-| requireApproval | true, false |
-| isolateTenants | true, false |
-| trustDocuments | false, true |
-| credentialSource | environment, inline |
-| dependencySource | locked, floating |
+Full mode reads supported files at HEAD. Diff mode reviews entire changed files against the first parent. Dirty files, deleted paths, submodules and symlinks are excluded. The snapshot accepts common JS, TS, Python, JSON, YAML, TOML, policy, text and lock files with simple paths. Limits are 250 files, 256 KiB per file, 8 MiB total and 100 returned findings. Check skipped counts and errors before interpreting results.
 
-Verification defaults to disabled. Review the diff, then restart with `SENTINEL_APPROVAL` set to its patch ID. Repeat the scan and proposal and supply that ID as both `patch_id` and `approval_id` within five minutes. The ID covers the directory, policy digest and diff. Clear the environment variable after use. Restarting with the same approval allows reuse.
+The bundled Semgrep rules flag JavaScript and Python logging for review. A log call alone does not establish disclosure. Gitleaks runs on the snapshot. Optional `SENTINEL_TRIVY` points to a trusted Trivy JSON report with an added top-level `revision` matching HEAD. Dependency results use the manifest start when no line is available. There is no live dependency database or general data-flow analysis.
 
-## Evaluation and limits
+Acorn extracts enclosing function ranges for supported JavaScript. The client supplies any language-model reasoning. No source snippets or scanner messages enter the guidance index. Reports persist in `~/.sentinel-mcp/history.db`. A failed engine yields a partial report. A failed snapshot yields a failed job.
 
-Run `npm test` to check all 32 policy combinations, invalid inputs, scope and approval handling. These tests measure agreement with the policy table. They provide no estimate of real-world vulnerability detection.
+## Policy verification
 
-The server reads one policy file in a trusted directory. It does not inspect application code, credentials, dependency graphs or Git history. Verification rescans a copy in memory. Runtime enforcement and application tests remain separate. Restart after 100 scans to clear session state.
+Set `SENTINEL_WORKTREE=1` for a clean committed agent.policy. Review the proposed diff and restart with `SENTINEL_APPROVAL` equal to its patch ID. Repeat the proposal on the same revision and pass the ID as both patch_id and approval_id within five minutes. Clear the environment variable after use. Restarting with unchanged approval permits reuse.
+
+The detached worktree contains only the policy file. Verification reruns the policy checks and removes the worktree. The default demo uses memory. Application source fixes require manual review and project testing.
+
+## Reproduce
+
+- `npm test` checks 32 policy combinations, report normalization, path rejection, partial scans and persistence.
+- `npm run integration` requires the images and two commits. It checks both Git modes and worktree cleanup, printing raw and deduplicated counts. Four labelled files exercise log review with two positive and two negative examples.
+
+The synthetic normalization test reduces four records to three unique findings. This measures deduplication only. Detection precision and recall remain unmeasured. See the [threat model](SECURITY.md).

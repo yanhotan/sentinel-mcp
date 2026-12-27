@@ -1,0 +1,11 @@
+rules:
+  - id: review-console
+    languages: [javascript, typescript]
+    message: Review the log boundary for sensitive values.
+    severity: WARNING
+    pattern: console.log(...)
+  - id: review-python-log
+    languages: [python]
+    message: Review the log boundary for sensitive values.
+    severity: WARNING
+    pattern: print(...)

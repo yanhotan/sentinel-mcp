@@ -29,9 +29,10 @@ export function audit(text) {
   return findings
 }
 
-export function sarif(findings) {
+export function sarif(findings,state='complete') {
   return {version:'2.1.0', runs:[{
-    tool:{driver:{name:'Sentinel MCP',version:'0.1.0'}},
+    tool:{driver:{name:'Sentinel MCP',version:'0.2.0'}},
+    invocations:[{executionSuccessful:state==='complete'}],
     results:findings.map(f=>({
       ruleId:f.finding_id, level:f.severity === 'high' ? 'error' : 'warning',
       message:{text:f.action}, locations:[{physicalLocation:{

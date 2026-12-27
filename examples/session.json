@@ -1,0 +1,13 @@
+[
+    "\u003e initialize   MCP 2025-06-18",
+    "  tools/list   12 tools available",
+    "\u003e register_workspace",
+    "\u003e start_scan   agent.policy",
+    "  get_scan_status   complete",
+    "\u003e export_report   2 findings",
+    "  agent.policy:1   requireApproval=false",
+    "  agent.policy:3   trustDocuments=true",
+    "\u003e propose_patch   requireApproval",
+    "-requireApproval=false",
+    "+requireApproval=true"
+]

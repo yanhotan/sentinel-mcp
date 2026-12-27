@@ -19,3 +19,13 @@ jobs:
       - run: docker pull semgrep/semgrep:1.125.0
       - run: docker pull zricethezav/gitleaks:v8.24.2
       - run: npm run integration
+  stdio:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - shell: powershell
+        run: .\examples\replay.ps1

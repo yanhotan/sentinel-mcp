@@ -1,0 +1,30 @@
+{
+    "state":  "complete",
+    "revision":  "16f352abb950ef44aeab48c0b3040b388030a8ec0e8ea52e25d2e47ffa142f56",
+    "findings":  [
+                     {
+                         "finding_id":  "requireApproval",
+                         "path":  "agent.policy",
+                         "line":  1,
+                         "severity":  "high",
+                         "evidence":  "requireApproval=false",
+                         "replacement":  "requireApproval=true",
+                         "action":  "Require approval before a tool changes state.",
+                         "source":  "https://cwe.mitre.org/data/definitions/862.html",
+                         "confidence":  "exact policy match",
+                         "missing":  "Runtime enforcement requires independent testing."
+                     },
+                     {
+                         "finding_id":  "trustDocuments",
+                         "path":  "agent.policy",
+                         "line":  3,
+                         "severity":  "high",
+                         "evidence":  "trustDocuments=true",
+                         "replacement":  "trustDocuments=false",
+                         "action":  "Keep retrieved text separate from tool instructions.",
+                         "source":  "https://cwe.mitre.org/data/definitions/20.html",
+                         "confidence":  "exact policy match",
+                         "missing":  "Runtime enforcement requires independent testing."
+                     }
+                 ]
+}

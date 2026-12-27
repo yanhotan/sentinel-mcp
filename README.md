@@ -1,41 +1,60 @@
 # Sentinel MCP
 
+[![CI](https://github.com/yanhotan/sentinel-mcp/actions/workflows/check.yml/badge.svg)](https://github.com/yanhotan/sentinel-mcp/actions/workflows/check.yml) [![MIT license](https://img.shields.io/badge/license-MIT-238636)](LICENSE) [![Version](https://img.shields.io/badge/version-0.2.0-2563eb)](package.json)
+
 Review committed code with Semgrep and Gitleaks from an MCP client. Sentinel checks each reported location, groups duplicate findings, and adds JavaScript function context for review.
 
 ## Quick Start
 
-Use Node.js 22.15+ and Git. From the checkout, run the offline policy demo.
+With Git and Node.js 22.15+ installed, run the policy demo locally. No API key or Docker required.
 
 ```sh
+git clone https://github.com/yanhotan/sentinel-mcp.git
+cd sentinel-mcp
 npm ci --ignore-scripts
 node demo.js
 ```
 
-Install the CLI locally with `npm install -g .`. Run `sentinel-mcp --demo` to preview an approval policy fix. This demo exercises the built-in policy checker only.
+The demo finds two policy settings and previews one fix. The source file stays unchanged.
+
+![MCP policy scan with two findings and an approval diff](examples/session.gif)
+
+Condensed replay of a PowerShell MCP session. [Exported report](examples/report.json) · [Session transcript](examples/session.json) · [Raw timings](examples/benchmark.json)
+
+## Connect your client
+
+Run this command inside the checkout. Paste the generated JSON into your client's MCP configuration, merging the `mcpServers` entries if needed.
+
+```sh
+node examples/config.js
+```
+
+The configuration uses absolute paths to Node and this checkout. Set `SENTINEL_ROOT` to the trusted Git repository you want to review. For a global CLI, run `npm install -g .` followed by `sentinel-mcp --demo`.
+
+**Tested** with Windows PowerShell 5.1, Node.js 22.15.0 and MCP 2025-06-18 over stdio. The bundled client discovered 12 tools. Claude Code and Cursor remain unverified.
+
+## Measured locally
+
+| Workload | Runs | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Policy scan, report and patch preview | 50 | 3.56 ms | 5.45 ms |
+
+This measures the built-in policy flow. Docker startup and repository scanning are excluded. [Method and reproduction steps](examples/README.md)
 
 ## Review a repository
 
-Start Docker and prepare the two worker images.
+Start Docker and download the scanner images once.
 
 ```sh
 docker pull semgrep/semgrep:1.125.0
 docker pull zricethezav/gitleaks:v8.24.2
 ```
 
-Point the server at a trusted Git root. Replace the example path in your MCP client configuration.
+Try this request in your MCP client.
 
-```json
-{
-  "mcpServers": {
-    "sentinel": {
-      "command": "sentinel-mcp",
-      "env": { "SENTINEL_ROOT": "/absolute/path/to/repo" }
-    }
-  }
-}
-```
+> Register this workspace, scan the latest commit in diff mode and poll for completion. List incomplete checks first, then explain the evidence behind each finding.
 
-> Register this workspace, start a repository scan in diff mode and poll its status. List incomplete checks first. For each finding, explain the evidence and uncertainty before suggesting a change.
+Use [Semgrep](https://github.com/semgrep/semgrep) directly for custom static rules or [Gitleaks](https://github.com/gitleaks/gitleaks) for a dedicated secrets scan. Sentinel brings both reports into one MCP review with source locations and history.
 
 ```mermaid
 flowchart LR
